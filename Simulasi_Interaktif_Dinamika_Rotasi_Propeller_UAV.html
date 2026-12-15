@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Interaktif Dinamika Rotasi Propeller UAV</title>
+<style>
+:root{
+  --bg:#f2f6fa;--panel:#ffffff;--ink:#152b3a;--muted:#5d7180;--line:#d5e0e8;
+  --blue:#247db5;--blue2:#75b9df;--orange:#e58b26;--green:#27966b;--red:#d34d43;
+  --steel:#607786;--soft:#eaf2f7;--shadow:0 5px 18px rgba(24,54,75,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;line-height:1.48}
+.wrap{max-width:1220px;margin:0 auto;padding:22px 16px 36px}
+header{margin-bottom:18px}
+h1{font-size:clamp(1.35rem,2.6vw,2rem);line-height:1.2;margin:0 0 7px}
+.subtitle{margin:0;color:var(--muted);max-width:900px}
+.kicker{display:inline-block;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);font-weight:800;margin-bottom:7px}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(310px,.9fr);gap:15px;align-items:start}
+.left,.right{display:grid;gap:15px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+h2{font-size:1rem;margin:0}
+.pill{font-size:.76rem;color:#145b83;background:#e5f3fb;border:1px solid #c4e2f3;border-radius:999px;padding:4px 9px;white-space:nowrap}
+canvas{width:100%;height:auto;display:block;border-radius:9px}
+#rotor{background:#f7fafc;border:1px solid #e1eaf0}
+#chart{background:#fff;border:1px solid #e1eaf0}
+.controls{display:grid;gap:11px}
+.control label{display:flex;justify-content:space-between;gap:12px;font-size:.87rem;font-weight:650;margin-bottom:4px}
+.control output{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:750}
+input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit}
+.buttons{display:flex;gap:8px;margin-top:5px}
+button{border:1px solid var(--line);border-radius:9px;background:#f7fafc;color:var(--ink);font:inherit;font-weight:700;padding:9px 12px;cursor:pointer;flex:1}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button:hover{filter:brightness(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:9px;padding:8px 9px;min-width:0}
+.stat small{display:block;color:var(--muted);font-size:.73rem}
+.stat b{display:block;font-size:1.02rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .unit{font-size:.75rem;color:var(--muted);font-weight:500}
+.stat.blue b{color:var(--blue)}
+.stat.orange b{color:var(--orange)}
+.stat.green b{color:var(--green)}
+.note{font-size:.79rem;color:var(--muted);margin:10px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:13px;margin:9px 2px 0;font-size:.76rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:18px;height:3px;display:inline-block;border-radius:3px}
+.refgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ref{padding:8px 9px;background:var(--soft);border-radius:9px}
+.ref small{display:block;color:var(--muted);font-size:.72rem}
+.ref b{font-size:.95rem;font-variant-numeric:tabular-nums}
+.equation{background:#f6f9fb;border:1px solid var(--line);padding:12px;border-radius:10px;overflow-x:auto}
+.eq{font-family:Georgia,"Times New Roman",serif;font-size:1.1rem;text-align:center;margin:5px 0}
+.explain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.explain div{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px}
+.explain b{display:block;font-size:.82rem;margin-bottom:4px}
+.explain p{font-size:.77rem;color:var(--muted);margin:0}
+details{margin-top:15px}
+summary{cursor:pointer;font-weight:750;color:var(--blue);padding:5px 0}
+.table-wrap{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.78rem;white-space:nowrap}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{background:#edf4f8;color:#29485c;position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+tr.group td{background:#eaf2f7;font-weight:800;text-align:left;color:#214f6a}
+.footer{font-size:.76rem;color:var(--muted);margin-top:15px}
+.warning{border-left:4px solid var(--orange);background:#fff8ee;padding:10px 12px;border-radius:7px;font-size:.8rem;color:#62451f;margin-top:12px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.right{grid-template-columns:repeat(2,minmax(0,1fr))}.right .card:first-child{grid-column:1/-1}}
+@media(max-width:620px){.wrap{padding:15px 10px 26px}.right{grid-template-columns:1fr}.right .card:first-child{grid-column:auto}.explain{grid-template-columns:1fr}.card{padding:11px}.stats{gap:6px}.stat{padding:7px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Simulasi fisika terapan · dinamika rotasi</div>
+    <h1>Simulasi Interaktif Dinamika Rotasi Propeller UAV</h1>
+    <p class="subtitle">Model motor BLDC AT3520 Long Shaft KV550 dengan propeller APC 13×6.5 dan APC 14×7. Ubah throttle dan inersia relatif untuk melihat perubahan kecepatan putar, torsi beban, thrust, serta respons numerik sistem.</p>
+  </header>
+
+  <main class="layout">
+    <section class="left">
+      <div class="card">
+        <div class="card-head">
+          <h2>Visualisasi motor dan propeller</h2>
+          <span class="pill" id="propTag">APC 13×6.5</span>
+        </div>
+        <canvas id="rotor" width="760" height="410" aria-label="Animasi skematik motor BLDC dan propeller UAV yang berputar"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#247db5"></i>Thrust</span>
+          <span><i class="swatch" style="background:#e58b26"></i>Torsi reaksi</span>
+          <span><i class="swatch" style="background:#607786"></i>Motor dan dudukan</span>
+        </div>
+        <p class="note">Animasi putaran diperlambat agar gerak baling-baling dapat diamati; angka RPM dan grafik tetap dihitung dari model.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Respons kecepatan putar terhadap waktu</h2>
+          <span class="pill">Waktu ternormalisasi, t*</span>
+        </div>
+        <canvas id="chart" width="760" height="250" aria-label="Grafik RPM terhadap waktu untuk solusi analitik, Euler, dan RK4"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#247db5"></i>Analitik</span>
+          <span><i class="swatch" style="background:#e58b26;border-top:2px dashed #e58b26"></i>Euler</span>
+          <span><i class="swatch" style="background:#27966b;border-top:2px dotted #27966b"></i>RK4</span>
+          <span><i class="swatch" style="background:#d34d43"></i>Posisi simulasi</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="card">
+        <div class="card-head"><h2>Parameter simulasi</h2><span class="pill">Dapat diubah</span></div>
+        <div class="controls">
+          <div class="control">
+            <label for="propeller"><span>Jenis propeller</span></label>
+            <select id="propeller">
+              <option value="13">APC 13×6.5</option>
+              <option value="14">APC 14×7</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="throttle"><span>Throttle akhir</span><output id="throttleOut">100%</output></label>
+            <input id="throttle" type="range" min="40" max="100" step="5" value="100">
+          </div>
+          <div class="control">
+            <label for="inertia"><span>Inersia relatif, Ī</span><output id="inertiaOut">1,0</output></label>
+            <input id="inertia" type="range" min="0.8" max="1.2" step="0.1" value="1">
+          </div>
+          <div class="control">
+            <label for="dt"><span>Langkah waktu, Δt*</span></label>
+            <select id="dt">
+              <option value="0.001">0,001</option>
+              <option value="0.002">0,002</option>
+              <option value="0.005">0,005</option>
+              <option value="0.01">0,010</option>
+              <option value="0.02">0,020</option>
+              <option value="0.05">0,050</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="speed"><span>Kecepatan animasi</span><output id="speedOut">1,0×</output></label>
+            <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1">
+          </div>
+          <div class="buttons">
+            <button id="play" class="primary">Jeda</button>
+            <button id="reset">Ulangi</button>
+          </div>
+          <button id="download">Unduh data simulasi CSV</button>
+        </div>
+        <p class="note">Simulasi dimulai pada kondisi tunak throttle 40%, lalu throttle berubah ke nilai akhir pada t* = 0,5. Waktu t* bukan waktu dalam sekon.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Nilai dinamis saat ini</h2></div>
+        <div class="stats">
+          <div class="stat blue"><small>Waktu simulasi</small><b id="sTime">0,000 <span class="unit">t*</span></b></div>
+          <div class="stat blue"><small>Kecepatan putar</small><b id="sRPM">— <span class="unit">RPM</span></b></div>
+          <div class="stat"><small>Kecepatan sudut</small><b id="sOmega">— <span class="unit">rad/s</span></b></div>
+          <div class="stat"><small>Torsi beban propeller</small><b id="sTorque">— <span class="unit">N·m</span></b></div>
+          <div class="stat"><small>Thrust model</small><b id="sThrust">— <span class="unit">N</span></b></div>
+          <div class="stat"><small>Daya poros</small><b id="sPower">— <span class="unit">W</span></b></div>
+          <div class="stat orange"><small>Galat Euler</small><b id="sEuler">— <span class="unit">%</span></b></div>
+          <div class="stat green"><small>Galat RK4</small><b id="sRK4">— <span class="unit">%</span></b></div>
+        </div>
+        <p class="note">Galat dihitung terhadap solusi analitik pada waktu simulasi yang sama.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Referensi Test Report</h2></div>
+        <div class="refgrid">
+          <div class="ref"><small>RPM uji pada throttle akhir</small><b id="rRPM">—</b></div>
+          <div class="ref"><small>Torsi uji</small><b id="rTorque">—</b></div>
+          <div class="ref"><small>Thrust uji</small><b id="rThrust">—</b></div>
+          <div class="ref"><small>Arus uji</small><b id="rCurrent">—</b></div>
+          <div class="ref"><small>Daya listrik uji</small><b id="rPower">—</b></div>
+          <div class="ref"><small>Thrust per daya</small><b id="rEff">—</b></div>
+        </div>
+        <p class="note">Nilai di atas adalah data statis Test Report pada throttle yang dipilih (interpolasi linier bila berada di antara titik uji), bukan keluaran dinamis motor/ESC.</p>
+      </div>
+    </aside>
+  </main>
+
+  <section class="card" style="margin-top:15px">
+    <div class="card-head"><h2>Model matematis yang digunakan</h2><span class="pill">Model tereduksi</span></div>
+    <div class="equation">
+      <div class="eq">Ī · dΩ/dt* = τ̄<sub>cmd</sub>(u) − κ<sub>Q</sub> Ω²</div>
+      <div class="eq">Q = k<sub>Q</sub>ω² &nbsp;&nbsp; ; &nbsp;&nbsp; T = k<sub>T</sub>ω² &nbsp;&nbsp; ; &nbsp;&nbsp; P<sub>shaft</sub> = Qω</div>
+    </div>
+    <div class="explain">
+      <div><b>Persamaan gerak rotasi</b><p>Torsi resultan mengubah kecepatan sudut. Inersia relatif yang lebih besar menghasilkan respons percepatan yang lebih lambat.</p></div>
+      <div><b>Koefisien propeller</b><p>kQ dan kT diidentifikasi dari regresi data Test Report pada throttle 40–80% terhadap kuadrat kecepatan sudut.</p></div>
+      <div><b>Metode numerik</b><p>Solusi Euler dan RK4 dibandingkan dengan solusi analitik untuk masukan torsi konstan setelah perubahan throttle.</p></div>
+    </div>
+    <div class="warning"><b>Batas interpretasi:</b> massa propeller dan momen inersia rotor belum tersedia. Karena itu, inersia ditampilkan sebagai nilai relatif Ī dan waktu sebagai t* (ternormalisasi), bukan kg·m² atau sekon. Model juga belum memasukkan dinamika listrik BLDC/ESC, penurunan tegangan baterai, gesekan poros terukur, dan kondisi terbang maju.</div>
+    <details>
+      <summary>Lihat data sumber Test Report (22 titik operasi)</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Propeller</th><th>Throttle</th><th>V (V)</th><th>I (A)</th><th>P listrik (W)</th><th>RPM</th><th>Torsi (N·m)</th><th>Thrust (gf)</th><th>Thrust/W (gf/W)</th></tr></thead>
+          <tbody id="sourceRows"></tbody>
+        </table>
+      </div>
+      <p class="note">Temperatur permukaan motor pada 100% throttle selama 10 menit: 41°C (APC 13×6.5) dan 59°C (APC 14×7). Sumber tidak mencantumkan massa propeller, momen inersia rotor, atau kurva RPM terhadap waktu.</p>
+    </details>
+  </section>
+
+  <p class="footer">Dibuat sebagai media simulasi pembelajaran berdasarkan data referensi Test Report yang diberikan. Model bersifat pendekatan empiris untuk kondisi uji statis dan tidak menggantikan validasi eksperimen.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+const TAU = 2*Math.PI;
+const G = 9.80665;
+const STEP_TIME = 0.5;
+const T_END = 12;
+const THROTTLES = [40,45,50,55,60,65,70,75,80,90,100];
+const FIT = {
+  "13": {kQ:6.5944e-7, kT:3.5839e-5, temp:41},
+  "14": {kQ:9.1984e-7, kT:4.5788e-5, temp:59}
+};
+const DATA = {
+ "13": [
+  [22.49,4.96,111.61,4834,.162,912,8.18],
+  [22.47,6.00,134.81,5181,.187,1053,7.81],
+  [22.45,7.26,163.08,5558,.215,1208,7.41],
+  [22.43,8.88,199.17,5990,.249,1396,7.01],
+  [22.39,10.87,243.44,6404,.290,1619,6.65],
+  [22.35,13.47,300.90,6895,.340,1890,6.28],
+  [22.30,16.12,359.46,7313,.386,2140,5.95],
+  [22.25,19.27,428.67,7732,.438,2412,5.63],
+  [22.19,22.60,501.48,8119,.494,2711,5.41],
+  [22.06,30.77,678.62,8940,.607,3289,4.85],
+  [21.99,34.89,767.14,9252,.667,3575,4.66]
+ ],
+ "14": [
+  [22.49,5.15,115.79,4423,.185,973,8.40],
+  [22.46,6.71,150.66,4888,.224,1169,7.76],
+  [22.43,8.50,190.74,5313,.268,1408,7.38],
+  [22.37,11.18,250.13,5785,.326,1689,6.75],
+  [22.34,13.70,305.98,6192,.380,1954,6.39],
+  [22.29,16.90,376.75,6664,.440,2247,5.96],
+  [22.23,20.26,450.36,7056,.498,2529,5.62],
+  [22.16,24.56,544.30,7454,.570,2863,5.26],
+  [22.08,29.20,644.83,7818,.646,3216,4.99],
+  [21.93,38.47,843.54,8481,.776,3787,4.49],
+  [21.83,44.28,966.63,8762,.854,4116,4.26]
+ ]
+};
+const $ = id => document.getElementById(id);
+const rotor = $("rotor"), rc = rotor.getContext("2d");
+const chart = $("chart"), gc = chart.getContext("2d");
+let prop = "13", target = 100, inertia = 1, dtRequest = .001, speed = 1;
+let sim = null, time = 0, playing = true, lastFrame = null, bladeAngle = 0;
+
+function rowAt(p, throttle){
+  const rows = DATA[p];
+  if(throttle <= THROTTLES[0]) return rows[0].slice();
+  if(throttle >= THROTTLES[THROTTLES.length-1]) return rows[rows.length-1].slice();
+  for(let i=0;i<THROTTLES.length-1;i++){
+    const a=THROTTLES[i], b=THROTTLES[i+1];
+    if(throttle>=a && throttle<=b){
+      const f=(throttle-a)/(b-a);
+      return rows[i].map((v,j)=>v+(rows[i+1][j]-v)*f);
+    }
+  }
+  return rows[0].slice();
+}
+function config(p,u,J){
+  const r80=rowAt(p,80), r40=rowAt(p,40), rU=rowAt(p,u);
+  const omegaRef=r80[3]*TAU/60;
+  const qRef=r80[4];
+  const kQ=FIT[p].kQ, kT=FIT[p].kT;
+  const kappa=kQ*omegaRef*omegaRef/qRef;
+  const tau0=r40[4]/qRef;
+  const tau1=rU[4]/qRef;
+  const omega0=Math.sqrt(tau0/kappa);
+  const omegaInf=Math.sqrt(tau1/kappa);
+  return {omegaRef,qRef,kQ,kT,kappa,tau0,tau1,omega0,omegaInf,J,rU};
+}
+function atanh(x){x=Math.max(-.999999999,Math.min(.999999999,x));return .5*Math.log((1+x)/(1-x));}
+function analyticOmega(t,c){
+  if(t<=STEP_TIME || Math.abs(c.tau1-c.tau0)<1e-12) return c.omega0;
+  const z=Math.sqrt(c.tau1*c.kappa)/c.J*(t-STEP_TIME)+atanh(c.omega0/c.omegaInf);
+  return c.omegaInf*Math.tanh(z);
+}
+function derivative(omega,tau,c){return (tau-c.kappa*omega*omega)/c.J;}
+function buildSimulation(){
+  const c=config(prop,target,inertia);
+  const nPre=Math.max(1,Math.round(STEP_TIME/dtRequest));
+  const h=STEP_TIME/nPre;
+  const n= Math.round(T_END/h);
+  const times=new Array(n+1), euler=new Array(n+1), rk4=new Array(n+1);
+  times[0]=0;euler[0]=c.omega0;rk4[0]=c.omega0;
+  for(let i=0;i<n;i++){
+    const t0=i*h, tm=t0+h*.5;
+    const tau=tm<STEP_TIME?c.tau0:c.tau1;
+    const y=euler[i], f=derivative(y,tau,c);
+    euler[i+1]=Math.max(0,y+h*f);
+    const z=rk4[i];
+    const k1=derivative(z,tau,c);
+    const k2=derivative(z+h*k1/2,tau,c);
+    const k3=derivative(z+h*k2/2,tau,c);
+    const k4=derivative(z+h*k3,tau,c);
+    rk4[i+1]=Math.max(0,z+h*(k1+2*k2+2*k3+k4)/6);
+    times[i+1]=(i+1)*h;
+  }
+  sim={c,h,times,euler,rk4};
+  time=0;
+}
+function sample(arr,t){
+  const x=Math.max(0,Math.min(t/sim.h,arr.length-1));
+  const i=Math.floor(x), f=x-i;
+  if(i>=arr.length-1) return arr[arr.length-1];
+  return arr[i]*(1-f)+arr[i+1]*f;
+}
+function fmt(x,d=2){return Number(x).toFixed(d).replace(".",",");}
+function setText(id,value){$(id).textContent=value;}
+function rpmFromOmega(omega,c){return omega*c.omegaRef*60/TAU;}
+function t95(c){
+  if(Math.abs(c.tau1-c.tau0)<1e-12) return STEP_TIME;
+  return STEP_TIME + c.J/Math.sqrt(c.tau1*c.kappa)*(atanh(.95)-atanh(c.omega0/c.omegaInf));
+}
+function updateControlLabels(){
+  setText("propTag",prop==="13"?"APC 13×6.5":"APC 14×7");
+  setText("throttleOut",target+"%");
+  setText("inertiaOut",fmt(inertia,1));
+  setText("speedOut",fmt(speed,2)+"×");
+}
+function updateStats(){
+  const c=sim.c;
+  const oa=analyticOmega(time,c), oe=sample(sim.euler,time), or=sample(sim.rk4,time);
+  const omega=oa*c.omegaRef;
+  const rpm=rpmFromOmega(oa,c);
+  const q=c.kQ*omega*omega;
+  const thrust=c.kT*omega*omega;
+  const shaft=q*omega;
+  const errE=Math.abs(oe-oa)/Math.max(Math.abs(oa),1e-9)*100;
+  const errR=Math.abs(or-oa)/Math.max(Math.abs(oa),1e-9)*100;
+  setText("sTime",fmt(time,3)+" t*");
+  setText("sRPM",fmt(rpm,0)+" RPM");
+  setText("sOmega",fmt(omega,2)+" rad/s");
+  setText("sTorque",fmt(q,3)+" N·m");
+  setText("sThrust",fmt(thrust,2)+" N");
+  setText("sPower",fmt(shaft,1)+" W");
+  setText("sEuler",fmt(errE,3)+" %");
+  setText("sRK4",fmt(errR,5)+" %");
+  const r=rowAt(prop,target);
+  setText("rRPM",fmt(r[3],0)+" RPM");
+  setText("rTorque",fmt(r[4],3)+" N·m");
+  setText("rThrust",fmt(r[5]*G/1000,2)+" N");
+  setText("rCurrent",fmt(r[1],2)+" A");
+  setText("rPower",fmt(r[2],2)+" W");
+  setText("rEff",fmt(r[6],2)+" gf/W");
+}
+function arrow(ctx,x1,y1,x2,y2,color,width=3){
+  const a=Math.atan2(y2-y1,x2-x1),head=10;
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-head*Math.cos(a-Math.PI/6),y2-head*Math.sin(a-Math.PI/6));
+  ctx.lineTo(x2-head*Math.cos(a+Math.PI/6),y2-head*Math.sin(a+Math.PI/6));
+  ctx.closePath();ctx.fill();
+}
+function rounded(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+}
+function drawRotor(){
+  const w=rotor.width,h=rotor.height,c=sim.c;
+  const omega=analyticOmega(time,c), rpm=rpmFromOmega(omega,c);
+  const thrust=c.kT*Math.pow(omega*c.omegaRef,2);
+  rc.clearRect(0,0,w,h);
+  const bg=rc.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#f8fbfd");bg.addColorStop(1,"#edf4f8");
+  rc.fillStyle=bg;rc.fillRect(0,0,w,h);
+  rc.strokeStyle="#dce7ed";rc.lineWidth=1;
+  for(let x=30;x<w;x+=40){rc.beginPath();rc.moveTo(x,18);rc.lineTo(x,h-20);rc.stroke();}
+  for(let y=30;y<h;y+=40){rc.beginPath();rc.moveTo(20,y);rc.lineTo(w-20,y);rc.stroke();}
+  const mx=255,my=220,hubX=425,hubY=220;
+  // Mount and motor body
+  rc.fillStyle="#a9bac5";rc.fillRect(90,300,500,15);
+  rc.fillStyle="#728b9b";rc.fillRect(165,286,16,14);rc.fillRect(335,286,16,14);
+  rc.fillStyle="#6b8291";rounded(rc,mx-65,my-48,142,96,18);rc.fill();
+  rc.fillStyle="#879eac";rounded(rc,mx-54,my-37,120,74,13);rc.fill();
+  rc.fillStyle="#dce7ed";rounded(rc,mx-34,my-25,78,50,8);rc.fill();
+  rc.fillStyle="#29495e";rc.font="bold 15px Inter,Arial";rc.textAlign="center";rc.fillText("AT3520",mx+5,my-2);
+  rc.font="11px Inter,Arial";rc.fillText("KV550 BLDC",mx+5,my+16);
+  // Shaft
+  rc.fillStyle="#526a79";rc.fillRect(mx+77,my-8,hubX-(mx+77),16);
+  rc.fillStyle="#a8b8c2";rc.beginPath();rc.arc(hubX,hubY,26,0,TAU);rc.fill();
+  // Propeller disk and blades
+  rc.fillStyle="rgba(36,125,181,.08)";rc.beginPath();rc.arc(hubX,hubY,156,0,TAU);rc.fill();
+  rc.strokeStyle="rgba(36,125,181,.22)";rc.lineWidth=2;rc.setLineDash([5,5]);rc.beginPath();rc.arc(hubX,hubY,156,0,TAU);rc.stroke();rc.setLineDash([]);
+  rc.save();rc.translate(hubX,hubY);rc.rotate(bladeAngle);
+  for(let b=0;b<2;b++){
+    rc.save();rc.rotate(b*Math.PI);
+    const grad=rc.createLinearGradient(0,-5,150,-22);grad.addColorStop(0,"#456779");grad.addColorStop(1,"#1f628b");
+    rc.fillStyle=grad;rc.strokeStyle="#184e70";rc.lineWidth=2;
+    rc.beginPath();rc.moveTo(0,-8);rc.quadraticCurveTo(48,-30,140,-21);rc.quadraticCurveTo(158,-17,163,-4);rc.quadraticCurveTo(95,7,8,10);rc.closePath();rc.fill();rc.stroke();
+    rc.restore();
+  }
+  rc.restore();
+  rc.fillStyle="#e7eef3";rc.strokeStyle="#385a70";rc.lineWidth=3;rc.beginPath();rc.arc(hubX,hubY,16,0,TAU);rc.fill();rc.stroke();
+  rc.fillStyle="#385a70";rc.beginPath();rc.arc(hubX,hubY,5,0,TAU);rc.fill();
+  // Thrust and reaction torque indicators
+  const arrowLen=45+Math.min(85,thrust*2.2);
+  arrow(rc,hubX,hubY-35,hubX,hubY-arrowLen,"#247db5",4);
+  rc.fillStyle="#247db5";rc.font="bold 14px Inter,Arial";rc.textAlign="left";rc.fillText("Thrust",hubX+14,hubY-arrowLen+4);
+  rc.strokeStyle="#e58b26";rc.lineWidth=4;rc.beginPath();rc.arc(hubX,hubY,48,-.6,1.7);rc.stroke();
+  arrow(rc,hubX+48*Math.cos(1.7),hubY+48*Math.sin(1.7),hubX+48*Math.cos(1.7)+10,hubY+48*Math.sin(1.7)+2,"#e58b26",3);
+  rc.fillStyle="#a65d0b";rc.font="bold 13px Inter,Arial";rc.fillText("Torsi reaksi",hubX+62,hubY+54);
+  // Labels
+  rc.textAlign="left";rc.fillStyle="#29495e";rc.font="bold 17px Inter,Arial";
+  rc.fillText(prop==="13"?"APC 13×6.5":"APC 14×7",32,42);
+  rc.font="13px Inter,Arial";rc.fillStyle="#5d7180";rc.fillText("Throttle akhir: "+target+"%  |  Inersia relatif: "+fmt(inertia,1),32,65);
+  rc.fillStyle="#173f59";rc.font="bold 23px Inter,Arial";rc.fillText(fmt(rpm,0)+" RPM",32,112);
+  rc.font="12px Inter,Arial";rc.fillStyle="#5d7180";rc.fillText("Animasi skematik — bukan gambar berskala",32,h-24);
+  rc.textAlign="right";rc.fillStyle="#5d7180";rc.font="12px Inter,Arial";
+  rc.fillText("t* = "+fmt(time,3),w-28,42);
+}
+function drawChart(){
+  const w=chart.width,h=chart.height;
+  gc.clearRect(0,0,w,h);gc.fillStyle="#fff";gc.fillRect(0,0,w,h);
+  const L=66,R=20,T=18,B=42, pw=w-L-R, ph=h-T-B;
+  const c=sim.c;
+  const rpm0=rpmFromOmega(c.omega0,c),rpmF=rpmFromOmega(c.omegaInf,c);
+  const ymax=Math.max(rpm0,rpmF)*1.16, ymin=0;
+  const X=t=>L+pw*t/T_END, Y=r=>T+ph*(1-(r-ymin)/(ymax-ymin));
+  gc.strokeStyle="#e5edf2";gc.lineWidth=1;gc.font="11px Inter,Arial";gc.fillStyle="#5d7180";gc.textAlign="right";
+  for(let i=0;i<=5;i++){const val=ymax*i/5, yy=Y(val);gc.beginPath();gc.moveTo(L,yy);gc.lineTo(w-R,yy);gc.stroke();gc.fillText(Math.round(val).toString(),L-9,yy+4);}
+  gc.textAlign="center";
+  for(let i=0;i<=6;i++){const t=T_END*i/6,xx=X(t);gc.beginPath();gc.moveTo(xx,T);gc.lineTo(xx,h-B);gc.stroke();gc.fillText(fmt(t,0),xx,h-B+17);}
+  gc.fillStyle="#29495e";gc.font="12px Inter,Arial";gc.fillText("Waktu ternormalisasi, t*",L+pw/2,h-8);
+  gc.save();gc.translate(16,T+ph/2);gc.rotate(-Math.PI/2);gc.fillText("Kecepatan putar (RPM)",0,0);gc.restore();
+  function lineFor(fn,color,dash){
+    gc.beginPath();gc.strokeStyle=color;gc.lineWidth=2.6;gc.setLineDash(dash);
+    for(let i=0;i<=180;i++){const t=T_END*i/180, rpm=rpmFromOmega(fn(t),c),x=X(t),y=Y(rpm);i?gc.lineTo(x,y):gc.moveTo(x,y);}
+    gc.stroke();gc.setLineDash([]);
+  }
+  lineFor(t=>analyticOmega(t,c),"#247db5",[]);
+  lineFor(t=>sample(sim.euler,t),"#e58b26",[8,5]);
+  lineFor(t=>sample(sim.rk4,t),"#27966b",[2,5]);
+  const current=rpmFromOmega(analyticOmega(time,c),c), cx=X(time),cy=Y(current);
+  gc.strokeStyle="#d34d43";gc.lineWidth=1.5;gc.setLineDash([4,4]);gc.beginPath();gc.moveTo(cx,T);gc.lineTo(cx,h-B);gc.stroke();gc.setLineDash([]);
+  gc.fillStyle="#d34d43";gc.beginPath();gc.arc(cx,cy,5,0,TAU);gc.fill();
+  gc.fillStyle="#5d7180";gc.font="11px Inter,Arial";gc.textAlign="left";gc.fillText("Perubahan throttle pada t* = 0,5",X(STEP_TIME)+5,T+13);
+}
+function render(){
+  updateControlLabels();updateStats();drawRotor();drawChart();
+}
+function fillSourceTable(){
+  const body=$("sourceRows");body.innerHTML="";
+  for(const p of ["13","14"]){
+    const group=document.createElement("tr");group.className="group";
+    const cell=document.createElement("td");cell.colSpan=9;cell.textContent=p==="13"?"APC 13×6.5":"APC 14×7";group.appendChild(cell);body.appendChild(group);
+    DATA[p].forEach((r,i)=>{
+      const tr=document.createElement("tr");
+      const vals=[THROTTLES[i]+"%",fmt(r[0],2),fmt(r[1],2),fmt(r[2],2),fmt(r[3],0),fmt(r[4],3),fmt(r[5],0),fmt(r[6],2)];
+      const propCell=document.createElement("td");propCell.textContent="";tr.appendChild(propCell);
+      vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+      body.appendChild(tr);
+    });
+  }
+}
+function resetSimulation(){
+  buildSimulation();time=0;lastFrame=null;playing=true;$("play").textContent="Jeda";render();
+}
+function readControls(reset=true){
+  prop=$("propeller").value;
+  target=Number($("throttle").value);
+  inertia=Number($("inertia").value);
+  dtRequest=Number($("dt").value);
+  speed=Number($("speed").value);
+  if(reset) resetSimulation(); else render();
+}
+$("propeller").addEventListener("change",()=>readControls(true));
+$("throttle").addEventListener("input",()=>readControls(true));
+$("inertia").addEventListener("input",()=>readControls(true));
+$("dt").addEventListener("change",()=>readControls(true));
+$("speed").addEventListener("input",()=>readControls(false));
+$("play").addEventListener("click",()=>{
+  playing=!playing;$("play").textContent=playing?"Jeda":"Lanjut";lastFrame=null;
+});
+$("reset").addEventListener("click",resetSimulation);
+$("download").addEventListener("click",()=>{
+  const c=sim.c, lines=["t_star,rpm_analitik,rpm_euler,rpm_rk4,omega_analitik,torque_load_Nm,thrust_N,shaft_power_W"];
+  for(let i=0;i<sim.times.length;i++){
+    const t=sim.times[i],oa=analyticOmega(t,c),omega=oa*c.omegaRef,q=c.kQ*omega*omega,th=c.kT*omega*omega;
+    lines.push([t,rpmFromOmega(oa,c),rpmFromOmega(sim.euler[i],c),rpmFromOmega(sim.rk4[i],c),omega,q,th,q*omega].join(","));
+  }
+  const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="simulasi_dinamika_rotasi_propeller_"+prop+"_"+target+"pct.csv";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+function loop(ts){
+  if(lastFrame===null) lastFrame=ts;
+  const wallDt=Math.min((ts-lastFrame)/1000,.05);
+  if(playing){
+    time=Math.min(T_END,time+wallDt*speed);
+    const c=sim.c,omega=analyticOmega(time,c);
+    const rpm=rpmFromOmega(omega,c);
+    const visualRps=Math.min(3.2,Math.max(.5,rpm/3000));
+    bladeAngle=(bladeAngle+wallDt*visualRps*TAU)%(TAU);
+    if(time>=T_END){playing=false;$("play").textContent="Lanjut";}
+  }
+  lastFrame=ts;render();requestAnimationFrame(loop);
+}
+fillSourceTable();buildSimulation();render();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
